@@ -1,0 +1,81 @@
+= Docker Compose =
+
+The following tools are part of the Compose:
+
+# Node Exporter
+# Promtail
+
+The textfile collector has been reverted to being installed manually on the remote hosts. Installation instructions can be found in the Setup instructions below.
+
+== Setup ==
+
+1. Download the necessary files from the repository's release page, and extract the content to a '''permanent''' location.
+
+<source lang="bash">
+sudo wget https://github.com/101011101001010/prometheus-node/releases/download/1.0.0/prometheus-node.tar.gz
+tar xvfz prometheus-node.tar.gz
+</source>
+
+2. Setup the textfile collector by running the bash script: <code>install.sh</code>. 
+
+The installation script moves the custom metrics script to <code>/usr/lib/node-exporter</code>. A cron job is separately created at <code>/etc/cron.d/node-exporter</code>, running the metrics script every minute. The output of the job can be found at <code>/usr/lib/node-exporter/textfile</code>.
+
+<source lang="bash">
+sudo ./install.sh
+</source>
+
+3. Run Docker Compose.
+
+<source lang="bash">
+docker-compose up -d
+</source>
+
+== Configuration ==
+
+Please take note of the default ports used and configure them in case of any clashes in <code>docker-compose.yml</code>.
+
+{| class="wikitable" style="text-align: center;"
+|'''Tool'''
+|'''Port'''
+|-
+|Node Exporter
+|9100
+|-
+|Promtail
+|9080
+|}
+
+=== Promtail Compose Configuration ===
+
+==== Bind mounting log files ====
+
+The log files on the host needs to be bound to the Promtail container. Ideally, if the logs are in a single folder, the entire folder may be bound to the container. Otherwise, each log has to be bound separately. 
+
+'''Note: Do not remove the <code>promtail.yml</code> binding!'''
+
+For example:
+<source lang="yml">
+promtail:
+    volumes:
+        - "./configs/promtail.yml:/etc/promtail/promtail.yml" # DO NOT REMOVE
+        - "./logs:/var/promtail/logs" # Binds the logs folder in the current directory to /var/promtail/logs
+        - "/logs/somelog.log:/var/promtail/logs/somelog.log" # Binds a specific log file /logs/somelog.log to /var/promtail/logs/somelog.log
+</source>
+
+==== Adding scrape jobs ====
+
+<code>configs/promtail.yml</code> will need to be modified accordingly for each log file.
+
+For example, adding a new scrape job for <code>/var/promtail/logs/somelog.log</code>:
+
+<source lang="yml">
+# Adding a new scrape job for /var/promtail/logs/somelog.log
+scrape_configs:
+    - job_name: somelogs
+      static_configs:
+      - targets:
+          - localhost
+      - labels:
+          job: somelogs
+          __path__: "/var/promtail/logs/somelog.log"
+</source>
