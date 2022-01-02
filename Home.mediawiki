@@ -45,7 +45,7 @@ Please take note of the default ports used and configure them in case of any cla
 |9080
 |}
 
-=== Promtail Compose Configuration ===
+=== Promtail Configuration ===
 
 ==== Bind mounting log files ====
 
@@ -53,7 +53,7 @@ The log files on the host needs to be bound to the Promtail container. Ideally, 
 
 '''Note: Do not remove the <code>promtail.yml</code> binding!'''
 
-For example:
+For example, in <code>docker-compose.yml</code>:
 <source lang="yml">
 promtail:
     volumes:
@@ -79,3 +79,39 @@ scrape_configs:
           job: somelogs
           __path__: "/var/promtail/logs/somelog.log"
 </source>
+
+=== Extracting field labels from log entries ===
+
+The labels can be extracted via regex, similar to Graylog. The format to extract a label is as such:
+<code>(?P<label_name>regex_for_label)</code>, replacing <code>regex_for_label</code> accordingly.
+For example:
+
+<source lang="yaml">
+# take note of the indentation, otherwise the configuration will break!
+- match:
+    selector: '{job="dummylogs"}' # seems to be mandatory, so just set it to the job (it only processes logs that match this query)
+    stages:
+    - regex: # regex for eduroam logs
+        expression: "^(?P<timestamp>[A-Za-z]{3} \\d{2} \\d{2}:\\d{2}:\\d{2} \\d{4}): Access-(?P<status>\\S+) for user (?P<user>\\S+)@(?P<domain>\\S+) stationid (?P<mac>\\S+) from (?P<src>\\S+) to (?P<dst>\\S+) \\((?P<dst_host>\\S+)\\)(\\s*)$"
+
+</source>
+
+After extracting the labels, they need to be exposed when Promtail pushes to Loki. Using the labels extracted in the previous example:
+
+<source lang="yaml">
+- labels: # add any labels that you want to be exposed
+    timestamp:
+    status:
+    user:
+    domain:
+    mac:
+    src:
+    dst:
+    dst_host:
+- timestamp: # overrides the timestamp of the log entry, otherwise Promtail will use the current timestamp when it pushes to Loki
+    source: timestamp
+    format: "Jan 02 15:04:05 2006" # see the reference link below for specific format
+    location: Asia/Singapore # inform Promtail the timestamp is in SGT.
+</source>
+
+'''''Timestamp reference: [https://grafana.com/docs/loki/latest/clients/promtail/stages/timestamp/#reference-time Promtail > Stages > timestamp]'''''
