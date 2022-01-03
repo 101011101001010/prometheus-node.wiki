@@ -1,0 +1,38 @@
+Node Exporter requires no additional configuration besides those mentioned [https://github.com/101011101001010/prometheus-node/wiki/Remote-Host-Setup#Node-Exporter in the Compose configuration].
+
+== Textfile Collector ==
+
+'''''See also: [https://github.com/101011101001010/prometheus-node/wiki/Remote-Host-Setup#Node-Exporter Remote Host Setup - Node Exporter]'''''
+
+Textfile collectors can be treated as extensions to Node Exporter. 
+
+Metrics can be manually written to and stored in <code>.prom</code> files. These files are recognised by Node Exporter and the metrics within are appended to the export output.
+
+Generally, a bash script is used to run certain commands and output Prometheus-readable metrics to a <code>.prom</code> file. Node Exporter will then need to be started with an additional text collector parameter. An example to obtain the no. of users connected via SSH is used to illustrate the setup:
+
+'''Bash script -- <code>users.sh</code>'''
+<source lang="bash">
+USERS=$(who | wc -l)
+
+echo "# HELP node_current_users Current user count."
+echo "# TYPE node_current_users gauge"
+echo "node_current_users ${USERS}"
+</source>
+
+# No. of users obtained via the command: <code>who | wc -l</code>
+# Prometheus-readable metrics output using <code>echo</code>.
+
+'''Using a cron job to periodically run the script and output to a <code>.prom</code> file.
+
+<source>
+*/5 * * * *     root    /usr/share/node_exporter/users.sh >| /var/lib/node_exporter/users.prom || true
+</source>
+
+'''Command to start Node Exporter with textfile collector'''
+<source lang="yaml">
+--collector.textfile.directory=/host/usr/lib/node-exporter/textfile
+</source>
+
+Note that the directory should match the directory of the <code>.prom</code> files (see directory of <code>users.prom</code> in the cronjob block).
+
+Subsequently, additional <code>.prom</code> files may be added to the same directory for Node Exporter to pick up. 
