@@ -34,8 +34,8 @@ The table below illustrates the complete list of bind mounts and port(s) exposed
 |-
 | 1
 | Node Exporter
-| N/A
-| N/A
+| <code>/</code>
+| <code>/host:ro,rslave</code><sup>1</sup>
 | 9100
 |-
 | 2
@@ -45,9 +45,46 @@ The table below illustrates the complete list of bind mounts and port(s) exposed
 | 9080
 |}
 
+<sup>1</sup> The entire host filesystem needs to be mounted to Node Exporter. In this case, it is mounted under the <code>/host</code> directory on the container.
+
 By default, the <code>unless-stopped</code> restart policy is applied to all the containers.
 
 Details and explanation regarding the configuration of each tool can be found in their respective wiki page.
+
+=== Node Exporter ===
+As the Node Exporter requires access to the host's namespace (and is generally not recommended to be run in a container), the exporter's container will require the following flags to be set:
+
+<source lang="yaml>
+network_mode: host
+pid: host
+command:
+  - "--path.rootfs=/host"
+</source>
+
+By default, the Node Exporter does not collect metrics pertaining to processes. To expose that functionality, the following command needs to be included:
+
+<source lang="yaml>
+  - "--collector.processes"
+</source>
+
+Additionally, it is incapable of collecting the following metrics:
+# APT package status
+# No. of users connected via SSH
+
+As such, a textfile collector, along with a custom bash script, are used to collect these metrics. During installation, the scripts are set up in <code>/host/usr/lib/node-exporter</code> and the metrics output are set to be stored in <code>/host/usr/lib/node-exporter/textfile</code>. As such, the following command will need to be added to expose the textfile collector functionality:
+
+<source lang="yaml>
+  - "--collector.textfile.directory=/host/usr/lib/node-exporter/textfile"
+</source>
+
+'''In summary, the following commands will need to be added to the Compose configuration:'''
+
+<source lang="yaml>
+command:
+  - "--path.rootfs=/host"
+  - "--collector.processes"
+  - "--collector.textfile.directory=/host/usr/lib/node-exporter/textfile"
+</source>
 
 === Promtail Bind Mounts ===
 The log files on the host needs to be bound to the Promtail container as well. Ideally, if the logs are in a single folder, the entire folder may be bound to the container. Otherwise, each log has to be bound separately. 
