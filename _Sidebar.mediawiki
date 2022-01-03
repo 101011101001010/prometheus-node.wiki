@@ -1,0 +1,10 @@
+__NOTOC__
+----
+=== [[Home|Home]] ===
+=== [[Remote Host Setup|Remote Host Setup]] ===
+=== [https://github.com/101011101001010/prometheus-node/wiki Server Repository Wiki] ===
+----
+=== Remote host configuration: ===
+=== [[Node Exporter|- Node Exporter]] ===
+=== [[Promtail|- Promtail]] ===
+----
