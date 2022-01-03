@@ -1,0 +1,69 @@
+= Remote Host Setup =
+This page contains installation and configuration instructions for the remote host tools. 
+
+== Installation ==
+1. Download the necessary files from the repository's release page, and extract the content to a '''permanent''' location.
+
+<source lang="bash">
+sudo wget https://github.com/101011101001010/prometheus-node/releases/download/1.0.0/prometheus-node.tar.gz
+tar xvfz prometheus-node.tar.gz
+</source>
+
+2. Setup the textfile collector by running the bash script: <code>install.sh</code>. 
+
+The installation script moves the custom metrics script to <code>/usr/lib/node-exporter</code>. A cron job is separately created at <code>/etc/cron.d/node-exporter</code>, running the metrics script every minute. The output of the job can be found at <code>/usr/lib/node-exporter/textfile</code>.
+
+<source lang="bash">
+sudo ./install.sh
+</source>
+
+3. Run Docker Compose.
+
+<source lang="bash">
+docker-compose up -d
+</source>
+
+== Docker Compose Configuration ==
+Every container has a pre-existing, official image found on either Docker Hub or quay.io. As such, no image needs to be built. However, the configuration files (in the <code>configs</code> folder) will need to be bind mounted to their respective containers. Each container will require a specific to be exposed as well. 
+
+The table below illustrates the complete list of bind mounts and port(s) exposed for each container:
+
+{| class="wikitable"
+! S/N
+! Tool
+! Source (Host)
+! Target (Container)
+! Port(s)
+|-
+| 1
+| Node Exporter
+| N/A
+| N/A
+| 9100
+|-
+| 2
+| Promtail
+| <code>configs/promtail</code>
+| <code>/etc/promtail</code>
+| 9080
+|-
+
+By default, the <code>unless-stopped</code> restart policy is applied to all the containers.
+
+Details and explanation regarding the configuration of each tool can be found in their respective wiki page.
+
+=== Promtail Bind Mounts ===
+The log files on the host needs to be bound to the Promtail container as well. Ideally, if the logs are in a single folder, the entire folder may be bound to the container. Otherwise, each log has to be bound separately. 
+
+'''Note: Do not remove the <code>promtail.yml</code> binding!'''
+
+For example, in <code>docker-compose.yml</code>:
+<source lang="yml">
+promtail:
+    volumes:
+        - "./configs/promtail.yml:/etc/promtail/promtail.yml" # DO NOT REMOVE
+        - "./logs:/var/promtail/logs" # Binds the logs folder in the current directory to /var/promtail/logs
+        - "/logs/somelog.log:/var/promtail/logs/somelog.log" # Binds a specific log file /logs/somelog.log to /var/promtail/logs/somelog.log
+</source>
+
+Scrape jobs will need to be added for each of the bound log files.
