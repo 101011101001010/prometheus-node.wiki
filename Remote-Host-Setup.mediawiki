@@ -46,7 +46,7 @@ The table below illustrates the complete list of bind mounts and port(s) exposed
 | <code>configs/promtail</code>
 | <code>/etc/promtail</code>
 | 9080
-|-
+|}
 
 By default, the <code>unless-stopped</code> restart policy is applied to all the containers.
 
