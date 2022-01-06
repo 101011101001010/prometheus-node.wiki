@@ -6,7 +6,7 @@ sudo wget https://github.com/101011101001010/prometheus-node/releases/download/1
 </source>
 
 <source lang="bash">
-tar -xvfz prometheus-node.tar.gz
+tar xvfz prometheus-node.tar.gz
 </source>
 
 2. Setup the textfile collector by running the bash script: <code>install.sh</code>. 
